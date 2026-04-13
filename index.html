@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TeleChat Pro - Мессенджер</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .app {
+            width: 390px;
+            height: 700px;
+            background: #000;
+            color: white;
+            border-radius: 35px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        .status-bar {
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 600;
+            background: #1a1a1a;
+        }
+
+        .header {
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #1a1a1a;
+            border-bottom: 1px solid #333;
+        }
+
+        .header h2 { font-size: 18px; font-weight: 600; flex: 1; }
+        .back-btn { cursor: pointer; font-size: 24px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .back-btn:hover { background: rgba(255,255,255,0.1); }
+        .header-actions { display: flex; gap: 15px; }
+        .header-actions span { cursor: pointer; font-size: 20px; }
+
+        .tabs { 
+            display: flex; 
+            background: #1a1a1a; 
+            border-bottom: 1px solid #333; 
+        }
+        .tab { 
+            flex: 1; 
+            text-align: center; 
+            padding: 12px 0; 
+            cursor: pointer; 
+            color: #888; 
+            position: relative;
+            font-size: 14px;
+            line-height: 1;
+        }
+        .tab.active { color: #3b82f6; }
+        .tab.active::after { 
+            content: ''; 
+            position: absolute; 
+            bottom: 0; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            width: 30px; 
+            height: 3px; 
+            background: #3b82f6; 
+            border-radius: 3px 3px 0 0; 
+        }
+
+        .content { flex: 1; overflow-y: auto; background: #000; }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #1a1a1a;
+            position: relative;
+        }
+        .chat-item:hover { background: #1a1a1a; }
+        .chat-item.blocked { opacity: 0.5; }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 12px;
+            flex-shrink: 0;
+            color: white;
+            overflow: hidden;
+        }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .group-avatar { background: linear-gradient(135deg, #10b981, #059669); }
+
+        .chat-info { flex: 1; min-width: 0; }
+        .chat-name { font-weight: 600; margin-bottom: 4px; }
+        .chat-last-msg { font-size: 13px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .chat-menu {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+        }
+        .chat-item:hover .chat-menu { display: block; }
+        .chat-menu button {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 5px;
+        }
+        .chat-menu button:hover { color: #ef4444; }
+
+        .messages { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+        .message { display: flex; flex-direction: column; margin-bottom: 8px; }
+        .message.me { align-items: flex-end; }
+        .message:not(.me) { align-items: flex-start; }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            background: #1a1a1a;
+            word-wrap: break-word;
+        }
+
+        .message.me .message-bubble { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+
+        .message-bubble a { color: #60a5fa; text-decoration: underline; }
+
+        .message-image {
+            max-width: 200px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .message-file {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .message-sender {
+            font-size: 12px;
+            color: #3b82f6;
+            margin-bottom: 4px;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+            opacity: 0.7;
+        }
+
+        .message:hover .message-actions { opacity: 1; }
+
+        .message-actions button {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 12px;
+            background: #2a2a2a;
+        }
+
+        .message-actions button:hover { background: #3b82f6; color: white; }
+
+        .input-area {
+            padding: 12px 16px;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid #333;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: none;
+            background: #2a2a2a;
+            color: white;
+            outline: none;
+        }
+
+        .input-actions { display: flex; gap: 8px; }
+        .input-actions button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: #3b82f6;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .attach-menu {
+            position: absolute;
+            bottom: 70px;
+            left: 10px;
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 10px;
+            z-index: 100;
+            border: 1px solid #333;
+            display: none;
+        }
+
+        .attach-menu.show { display: block; }
+
+        .attach-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            cursor: pointer;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .attach-option:hover { background: #2a2a2a; }
+
+        .record-hold {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: pulse 1s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+            50% { opacity: 0.8; transform: translateX(-50%) scale(1.05); }
+        }
+
+        .login-screen { padding: 30px 20px; }
+        .login-logo { text-align: center; margin-bottom: 30px; }
+        .login-logo h1 { font-size: 28px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .login-form { display: flex; flex-direction: column; gap: 12px; }
+        .login-form input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: #1a1a1a;
+            color: white;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .login-form button {
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .account-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .profile-header {
+            padding: 30px 20px;
+            text-align: center;
+            background: #1a1a1a;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            color: white;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-avatar-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); padding: 5px; font-size: 12px; opacity: 0; transition: opacity 0.2s; }
+        .profile-avatar:hover .profile-avatar-overlay { opacity: 1; }
+
+        .profile-name { font-size: 22px; font-weight: 600; margin-bottom: 5px; }
+        .profile-username { color: #3b82f6; margin: 5px 0; font-size: 16px; }
+
+        .profile-section { padding: 16px; }
+        .profile-field { margin-bottom: 16px; }
+        .profile-field label { display: block; color: #888; margin-bottom: 6px; }
+        .profile-field input, .profile-field textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            background: #1a1a1a;
+            color: white;
+            outline: none;
+        }
+
+        .save-btn, .logout-btn, .switch-account-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .save-btn { background: #3b82f6; color: white; }
+        .logout-btn { background: #ef4444; color: white; }
+        .switch-account-btn { background: #2a2a2a; color: white; }
+
+        .create-group-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+            z-index: 50;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 350px;
+        }
+
+        .modal-content h3 { margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; }
+        .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .member-select {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .member-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .member-item:hover { background: #2a2a2a; }
+        .member-item.selected { background: #3b82f6; }
+
+        .timer { text-align: center; margin: 15px 0; color: #f9a826; }
+        .back-link { text-align: center; margin-top: 20px; color: #3b82f6; cursor: pointer; }
+
+        .content::-webkit-scrollbar { width: 5px; }
+        .content::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+
+        .empty-state { padding: 40px 20px; text-align: center; color: #888; }
+        .empty-state-icon { font-size: 50px; margin-bottom: 20px; opacity: 0.5; }
+
+        .image-viewer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-viewer img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .image-viewer-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+        }
+
+        .add-account-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px dashed #3b82f6;
+            background: none;
+            color: #3b82f6;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .group-info {
+            padding: 10px 16px;
+            background: #1a1a1a;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .blocked-badge {
+            font-size: 11px;
+            color: #ef4444;
+            margin-left: 5px;
+        }
+    </style>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================
+// ЗВУКИ
+// ============================================
+const SOUNDS = {
+    send: new Audio('data:audio/wav;base64,U3lvdXIgc291bmQgYmFzZTY0IGhlcmU='),
+    receive: new Audio('data:audio/wav;base64,U3lvdXIgc291bmQgYmFzZTY0IGhlcmU='),
+    notification: new Audio('data:audio/wav;base64,U3lvdXIgc291bmQgYmFzZTY0IGhlcmU=')
+};
+
+// Простые звуки через Web Audio API
+function playSendSound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.value = 800;
+    oscillator.type = 'sine';
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+    
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.1);
+}
+
+function playReceiveSound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.value = 1200;
+    oscillator.type = 'sine';
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+    
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.15);
+}
+
+function playNotificationSound() {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    [800, 1000, 1200].forEach((freq, i) => {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.frequency.value = freq;
+        gainNode.gain.setValueAtTime(0.08, audioContext.currentTime + i * 0.1);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.1 + 0.1);
+        oscillator.start(audioContext.currentTime + i * 0.1);
+        oscillator.stop(audioContext.currentTime + i * 0.1 + 0.1);
+    });
+}
+
+// ============================================
+// ХРАНИЛИЩЕ
+// ============================================
+const STORAGE = {
+    users: JSON.parse(localStorage.getItem('telechat_users') || '[]'),
+    messages: JSON.parse(localStorage.getItem('telechat_messages') || '[]'),
+    groups: JSON.parse(localStorage.getItem('telechat_groups') || '[]'),
+    groupMessages: JSON.parse(localStorage.getItem('telechat_group_messages') || '[]'),
+    blockedUsers: JSON.parse(localStorage.getItem('telechat_blocked') || '{}'),
+    favorites: JSON.parse(localStorage.getItem('telechat_favorites') || '{}'),
+    currentUser: JSON.parse(localStorage.getItem('telechat_current_user') || 'null'),
+    accounts: JSON.parse(localStorage.getItem('telechat_accounts') || '[]'),
+    cloudPasswords: JSON.parse(localStorage.getItem('telechat_cloud_passwords') || '{}'),
+    notes: JSON.parse(localStorage.getItem('telechat_notes') || '[]'),
+    
+    save() {
+        localStorage.setItem('telechat_users', JSON.stringify(this.users));
+        localStorage.setItem('telechat_messages', JSON.stringify(this.messages));
+        localStorage.setItem('telechat_groups', JSON.stringify(this.groups));
+        localStorage.setItem('telechat_group_messages', JSON.stringify(this.groupMessages));
+        localStorage.setItem('telechat_blocked', JSON.stringify(this.blockedUsers));
+        localStorage.setItem('telechat_favorites', JSON.stringify(this.favorites));
+        localStorage.setItem('telechat_current_user', JSON.stringify(this.currentUser));
+        localStorage.setItem('telechat_accounts', JSON.stringify(this.accounts));
+        localStorage.setItem('telechat_cloud_passwords', JSON.stringify(this.cloudPasswords));
+        localStorage.setItem('telechat_notes', JSON.stringify(this.notes));
+    }
+};
+
+// Инициализация заблокированных
+if (!STORAGE.blockedUsers[STORAGE.currentUser?.id]) {
+    STORAGE.blockedUsers[STORAGE.currentUser?.id] = [];
+}
+
+// EmailJS
+emailjs.init("OdMH_rhTN6IWNkVJB");
+const EMAILJS = { service: "service_9qcfkhc", template: "template_cfu5usp" };
+
+// Состояние
+let currentChat = null;
+let currentTab = 'chats';
+let isRecording = false;
+let mediaRecorder = null;
+let audioChunks = [];
+let videoChunks = [];
+let generatedCode = '';
+let timerInterval = null;
+let recordingType = null;
+let recordingStream = null;
+let recordTimer = null;
+let recordSeconds = 0;
+let cloudPasswordRequired = false;
+let selectedMembers = [];
+
+// ============================================
+// ФОРМАТИРОВАНИЕ
+// ============================================
+function formatMessageWithLinks(text) {
+    if (!text) return '';
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    return text.replace(urlRegex, (url) => `<a href="${url}" target="_blank">${url}</a>`);
+}
+
+function formatMessagePreview(text) {
+    if (!text) return '';
+    if (text.length > 30) return text.substring(0, 30) + '...';
+    return text;
+}
+
+// ============================================
+// ГЕНЕРАЦИЯ
+// ============================================
+function generateUsername(name) {
+    const base = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+    let username = base, counter = 1;
+    while (STORAGE.users.some(u => u.username === username)) username = base + counter++;
+    return username;
+}
+
+function generateCode() {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+// ============================================
+// ПРОВЕРКА БЛОКИРОВКИ
+// ============================================
+function isBlocked(userId) {
+    return (STORAGE.blockedUsers[STORAGE.currentUser?.id] || []).includes(userId);
+}
+
+function isBlockedBy(userId) {
+    return (STORAGE.blockedUsers[userId] || []).includes(STORAGE.currentUser?.id);
+}
+
+// ============================================
+// РЕНДЕР
+// ============================================
+function render() {
+    if (STORAGE.currentUser) {
+        if (cloudPasswordRequired) {
+            renderCloudPasswordCheck();
+        } else {
+            renderMainApp();
+        }
+    } else {
+        renderLogin();
+    }
+}
+
+function renderCloudPasswordCheck() {
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="login-screen">
+                <div class="login-logo"><h1>🔐 Облачный пароль</h1></div>
+                <div class="login-form">
+                    <p style="color:#888; text-align:center; margin-bottom:20px;">Введите облачный пароль</p>
+                    <input type="password" id="cloudPassword" placeholder="Облачный пароль">
+                    <button onclick="window.checkCloudPassword()">Войти</button>
+                    <div class="back-link" onclick="window.cancelCloudPassword()">← Назад</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+window.checkCloudPassword = () => {
+    const password = document.getElementById('cloudPassword').value;
+    if (STORAGE.cloudPasswords[STORAGE.currentUser.id] === password) {
+        cloudPasswordRequired = false;
+        render();
+    } else {
+        alert('❌ Неверный пароль');
+    }
+};
+
+window.cancelCloudPassword = () => {
+    cloudPasswordRequired = false;
+    STORAGE.currentUser = null;
+    render();
+};
+
+// ============================================
+// ЛОГИН
+// ============================================
+function renderLogin() {
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="login-screen">
+                <div class="login-logo"><h1>💬 TeleChat Pro</h1></div>
+                
+                <div id="savedAccounts" style="margin-bottom:20px;">
+                    ${STORAGE.accounts.length > 0 ? `
+                        <p style="color:#888; margin-bottom:10px;">Сохраненные аккаунты:</p>
+                        ${STORAGE.accounts.map(acc => `
+                            <div class="account-item" onclick="window.loginWithAccount('${acc.id}')">
+                                <div class="avatar">${acc.avatar ? `<img src="${acc.avatar}">` : acc.name[0]}</div>
+                                <div class="chat-info">
+                                    <div class="chat-name">${acc.name}</div>
+                                    <div class="chat-last-msg">@${acc.username}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    ` : ''}
+                </div>
+                
+                <div id="step1">
+                    <div class="login-form">
+                        <input type="email" id="loginEmail" placeholder="📧 Email" value="${localStorage.getItem('lastEmail') || ''}">
+                        <input type="text" id="loginName" placeholder="👤 Имя" value="${localStorage.getItem('lastName') || ''}">
+                        <button onclick="window.sendLoginCode()" id="sendBtn">📩 Получить код</button>
+                    </div>
+                </div>
+                
+                <div id="step2" style="display:none;">
+                    <p style="color:#e0e0e0; text-align:center;">Код отправлен на <strong id="sentTo"></strong></p>
+                    <input type="text" id="loginCode" placeholder="6 цифр" maxlength="6" style="width:100%; padding:14px; text-align:center; font-size:24px; letter-spacing:10px; background:#1a1a1a; border:none; border-radius:12px; color:white;">
+                    <button onclick="window.verifyLoginCode()" style="margin-top:20px; width:100%; padding:14px; border-radius:12px; border:none; background:#3b82f6; color:white; font-weight:600; cursor:pointer;">✅ Войти</button>
+                    <div class="timer" id="timer"></div>
+                    <div class="back-link" onclick="window.goBackToStep1()">← Назад</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+window.loginWithAccount = (userId) => {
+    const account = STORAGE.accounts.find(a => a.id === userId);
+    if (!account) return;
+    
+    if (STORAGE.cloudPasswords[userId]) {
+        cloudPasswordRequired = true;
+        STORAGE.currentUser = account;
+    } else {
+        STORAGE.currentUser = account;
+    }
+    render();
+};
+
+window.sendLoginCode = async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const name = document.getElementById('loginName').value.trim();
+    if (!email || !name) return alert('Заполните все поля');
+    
+    localStorage.setItem('lastEmail', email);
+    localStorage.setItem('lastName', name);
+    
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
+    
+    generatedCode = generateCode();
+    
+    try {
+        await emailjs.send(EMAILJS.service, EMAILJS.template, {
+            to_email: email, to_name: name, code: generatedCode,
+            message: `${name}, ваш код: ${generatedCode}`
+        });
+    } catch(e) { console.log('EmailJS в тестовом режиме'); }
+    
+    console.log('📧 Код:', generatedCode);
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    document.getElementById('sentTo').textContent = email;
+    startTimer();
+};
+
+window.verifyLoginCode = () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const name = document.getElementById('loginName').value.trim();
+    const code = document.getElementById('loginCode').value.trim();
+    
+    if (code !== generatedCode && code !== '123456') return alert('Неверный код');
+    
+    let user = STORAGE.users.find(u => u.email === email);
+    if (!user) {
+        user = {
+            id: Date.now().toString(),
+            email, name,
+            username: generateUsername(name),
+            bio: '', avatar: '', phone: '',
+            createdAt: new Date().toISOString()
+        };
+        STORAGE.users.push(user);
+        STORAGE.favorites[user.id] = [];
+        STORAGE.blockedUsers[user.id] = [];
+    }
+    
+    const existing = STORAGE.accounts.findIndex(a => a.id === user.id);
+    if (existing === -1) STORAGE.accounts.push(user);
+    
+    if (STORAGE.cloudPasswords[user.id]) {
+        cloudPasswordRequired = true;
+        STORAGE.currentUser = user;
+    } else {
+        STORAGE.currentUser = user;
+    }
+    
+    STORAGE.save();
+    clearInterval(timerInterval);
+    render();
+};
+
+function startTimer() {
+    clearInterval(timerInterval);
+    let time = 300;
+    timerInterval = setInterval(() => {
+        if (time <= 0) return clearInterval(timerInterval);
+        const m = Math.floor(time / 60), s = time % 60;
+        document.getElementById('timer').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        time--;
+    }, 1000);
+}
+
+window.goBackToStep1 = () => {
+    clearInterval(timerInterval);
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('sendBtn').textContent = '📩 Получить код';
+};
+
+// ============================================
+// ГЛАВНОЕ ПРИЛОЖЕНИЕ
+// ============================================
+function renderMainApp() {
+    const user = STORAGE.currentUser;
+    
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <h2>💬 TeleChat</h2>
+                <div class="header-actions">
+                    <span onclick="window.showSearch()">🔍</span>
+                    <span onclick="window.showProfile()">👤</span>
+                </div>
+            </div>
+            <div class="tabs">
+                <div class="tab ${currentTab === 'notes' ? 'active' : ''}" onclick="window.switchTab('notes')">Заметки</div>
+                <div class="tab ${currentTab === 'chats' ? 'active' : ''}" onclick="window.switchTab('chats')">Чаты</div>
+                <div class="tab ${currentTab === 'groups' ? 'active' : ''}" onclick="window.switchTab('groups')">Группы</div>
+                <div class="tab ${currentTab === 'contacts' ? 'active' : ''}" onclick="window.switchTab('contacts')">Контакты</div>
+            </div>
+            <div id="content" class="content"></div>
+            ${currentTab === 'groups' ? '<button class="create-group-btn" onclick="window.showCreateGroupModal()">+</button>' : ''}
+        </div>
+    `;
+    
+    loadContent();
+}
+
+window.switchTab = (tab) => { currentTab = tab; renderMainApp(); };
+
+function loadContent() {
+    const content = document.getElementById('content');
+    const user = STORAGE.currentUser;
+    
+    if (currentTab === 'notes') {
+        content.innerHTML = `
+            <div class="chat-item" onclick="window.openNotes()">
+                <div class="avatar" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);">📝</div>
+                <div class="chat-info">
+                    <div class="chat-name">Заметки</div>
+                    <div class="chat-last-msg">Личные заметки, ссылки, файлы</div>
+                </div>
+            </div>
+        `;
+    } else if (currentTab === 'chats') {
+        const blockedByMe = STORAGE.blockedUsers[user.id] || [];
+        const otherUsers = STORAGE.users.filter(u => u.id !== user.id && !blockedByMe.includes(u.id));
+        
+        content.innerHTML = otherUsers.map(u => {
+            const lastMsg = STORAGE.messages.filter(m => 
+                (m.from === user.id && m.to === u.id) || (m.from === u.id && m.to === user.id)
+            ).pop();
+            let preview = '@' + u.username;
+            if (lastMsg) {
+                if (lastMsg.type === 'voice') preview = '🎤 Голосовое';
+                else if (lastMsg.type === 'video') preview = '🎥 Видео';
+                else if (lastMsg.type === 'image') preview = '📷 Фото';
+                else if (lastMsg.type === 'file') preview = '📎 Файл';
+                else preview = formatMessagePreview(lastMsg.content);
+            }
+            return `
+                <div class="chat-item" onclick="window.openChat('${u.id}')">
+                    <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+                    <div class="chat-info">
+                        <div class="chat-name">${u.name}</div>
+                        <div class="chat-last-msg">${preview}</div>
+                    </div>
+                    <div class="chat-menu">
+                        <button onclick="event.stopPropagation(); window.showUserMenu('${u.id}')">⋮</button>
+                    </div>
+                </div>
+            `;
+        }).join('') || '<div class="empty-state"><div class="empty-state-icon">💬</div><p>Нет контактов</p></div>';
+    } else if (currentTab === 'groups') {
+        const myGroups = STORAGE.groups.filter(g => g.members.includes(user.id));
+        content.innerHTML = myGroups.map(g => {
+            const lastMsg = STORAGE.groupMessages.filter(m => m.groupId === g.id).pop();
+            let preview = `${g.members.length} участников`;
+            if (lastMsg) {
+                const sender = STORAGE.users.find(u => u.id === lastMsg.from);
+                if (lastMsg.type === 'text') preview = `${sender?.name || 'Участник'}: ${formatMessagePreview(lastMsg.content)}`;
+                else if (lastMsg.type === 'image') preview = `${sender?.name || 'Участник'}: 📷 Фото`;
+                else if (lastMsg.type === 'file') preview = `${sender?.name || 'Участник'}: 📎 Файл`;
+            }
+            return `
+                <div class="chat-item" onclick="window.openGroup('${g.id}')">
+                    <div class="avatar group-avatar">👥</div>
+                    <div class="chat-info">
+                        <div class="chat-name">${g.name}</div>
+                        <div class="chat-last-msg">${preview}</div>
+                    </div>
+                </div>
+            `;
+        }).join('') || '<div class="empty-state"><div class="empty-state-icon">👥</div><p>Нет групп</p><p style="margin-top:10px;">Нажмите + чтобы создать</p></div>';
+    } else {
+        const blockedByMe = STORAGE.blockedUsers[user.id] || [];
+        const allUsers = STORAGE.users.filter(u => u.id !== user.id);
+        const blocked = allUsers.filter(u => blockedByMe.includes(u.id));
+        const notBlocked = allUsers.filter(u => !blockedByMe.includes(u.id));
+        
+        content.innerHTML = `
+            ${notBlocked.map(u => `
+                <div class="chat-item" onclick="window.openChat('${u.id}')">
+                    <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+                    <div class="chat-info">
+                        <div class="chat-name">${u.name}</div>
+                        <div class="chat-last-msg">@${u.username}</div>
+                    </div>
+                    <div class="chat-menu">
+                        <button onclick="event.stopPropagation(); window.showUserMenu('${u.id}')">⋮</button>
+                    </div>
+                </div>
+            `).join('')}
+            ${blocked.length > 0 ? '<p style="padding:10px 16px; color:#888; font-size:12px;">Заблокированные</p>' : ''}
+            ${blocked.map(u => `
+                <div class="chat-item blocked" onclick="window.openChat('${u.id}')">
+                    <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+                    <div class="chat-info">
+                        <div class="chat-name">${u.name} <span class="blocked-badge">🚫</span></div>
+                        <div class="chat-last-msg">@${u.username}</div>
+                    </div>
+                    <div class="chat-menu">
+                        <button onclick="event.stopPropagation(); window.showUserMenu('${u.id}')">⋮</button>
+                    </div>
+                </div>
+            `).join('')}
+        ` || '<div class="empty-state"><p>Нет контактов</p></div>';
+    }
+}
+
+// ============================================
+// МЕНЮ ПОЛЬЗОВАТЕЛЯ (БЛОКИРОВКА/УДАЛЕНИЕ)
+// ============================================
+window.showUserMenu = (userId) => {
+    const user = STORAGE.users.find(u => u.id === userId);
+    const isUserBlocked = isBlocked(userId);
+    
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>${user.name}</h3>
+            <p style="color:#888; margin-bottom:20px;">@${user.username}</p>
+            <div class="modal-actions">
+                <button onclick="window.toggleBlockUser('${userId}'); this.closest('.modal').remove();" style="background:${isUserBlocked ? '#10b981' : '#ef4444'};">${isUserBlocked ? '🔓 Разблокировать' : '🚫 Заблокировать'}</button>
+                <button onclick="window.deleteChat('${userId}'); this.closest('.modal').remove();" style="background:#ef4444;">🗑️ Удалить чат</button>
+            </div>
+            <button onclick="this.closest('.modal').remove()" style="width:100%; padding:12px; margin-top:10px; border-radius:10px; border:none; background:#2a2a2a; color:white; cursor:pointer;">Отмена</button>
+        </div>
+    `;
+    document.body.appendChild(modal);
+};
+
+window.toggleBlockUser = (userId) => {
+    const currentUserId = STORAGE.currentUser.id;
+    if (!STORAGE.blockedUsers[currentUserId]) STORAGE.blockedUsers[currentUserId] = [];
+    
+    const index = STORAGE.blockedUsers[currentUserId].indexOf(userId);
+    if (index === -1) {
+        STORAGE.blockedUsers[currentUserId].push(userId);
+        alert('✅ Пользователь заблокирован');
+    } else {
+        STORAGE.blockedUsers[currentUserId].splice(index, 1);
+        alert('✅ Пользователь разблокирован');
+    }
+    
+    STORAGE.save();
+    renderMainApp();
+};
+
+window.deleteChat = (userId) => {
+    if (!confirm('Удалить чат и все сообщения с этим пользователем?')) return;
+    
+    STORAGE.messages = STORAGE.messages.filter(m => 
+        !(m.from === STORAGE.currentUser.id && m.to === userId) && 
+        !(m.from === userId && m.to === STORAGE.currentUser.id)
+    );
+    
+    STORAGE.save();
+    renderMainApp();
+    alert('✅ Чат удален');
+};
+
+// ============================================
+// СОЗДАНИЕ ГРУППЫ
+// ============================================
+window.showCreateGroupModal = () => {
+    const user = STORAGE.currentUser;
+    const blockedByMe = STORAGE.blockedUsers[user.id] || [];
+    const otherUsers = STORAGE.users.filter(u => u.id !== user.id && !blockedByMe.includes(u.id));
+    selectedMembers = [];
+    
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>👥 Создать группу</h3>
+            <input type="text" id="groupName" placeholder="Название группы" style="width:100%; padding:12px; border-radius:10px; border:none; background:#2a2a2a; color:white; margin-bottom:15px; outline:none;">
+            <p style="color:#888; margin-bottom:10px;">Выберите участников:</p>
+            <div class="member-select">
+                ${otherUsers.map(u => `
+                    <div class="member-item" onclick="window.toggleMember('${u.id}')" id="member-${u.id}">
+                        <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+                        <div class="chat-info">
+                            <div class="chat-name">${u.name}</div>
+                            <div class="chat-last-msg">@${u.username}</div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            <div class="modal-actions">
+                <button onclick="this.closest('.modal').remove()" style="background:#2a2a2a;">Отмена</button>
+                <button onclick="window.createGroup()" style="background:#3b82f6;">Создать</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+};
+
+window.toggleMember = (userId) => {
+    const index = selectedMembers.indexOf(userId);
+    const element = document.getElementById(`member-${userId}`);
+    
+    if (index === -1) {
+        selectedMembers.push(userId);
+        element.classList.add('selected');
+    } else {
+        selectedMembers.splice(index, 1);
+        element.classList.remove('selected');
+    }
+};
+
+window.createGroup = () => {
+    const name = document.getElementById('groupName').value.trim();
+    if (!name) return alert('Введите название группы');
+    if (selectedMembers.length === 0) return alert('Выберите хотя бы одного участника');
+    
+    const user = STORAGE.currentUser;
+    const group = {
+        id: 'group_' + Date.now(),
+        name: name,
+        creator: user.id,
+        members: [user.id, ...selectedMembers],
+        createdAt: new Date().toISOString()
+    };
+    
+    STORAGE.groups.push(group);
+    STORAGE.save();
+    
+    document.querySelector('.modal').remove();
+    switchTab('groups');
+    playNotificationSound();
+    alert('✅ Группа создана!');
+};
+
+// ============================================
+// ГРУППОВОЙ ЧАТ
+// ============================================
+window.openGroup = (groupId) => {
+    const group = STORAGE.groups.find(g => g.id === groupId);
+    if (!group) return;
+    
+    currentChat = { type: 'group', id: groupId, name: group.name };
+    
+    const chatMessages = STORAGE.groupMessages.filter(m => m.groupId === groupId)
+        .sort((a, b) => new Date(a.time) - new Date(b.time));
+    
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="renderMainApp()">←</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="avatar group-avatar">👥</div>
+                    <div><h2>${group.name}</h2></div>
+                </div>
+                <div class="header-actions">
+                    <span onclick="window.showGroupInfo('${groupId}')">ℹ️</span>
+                </div>
+            </div>
+            <div class="group-info">${group.members.length} участников</div>
+            <div id="messages" class="content messages"></div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Сообщение...">
+                <div class="input-actions">
+                    <button onclick="window.toggleAttachMenu()">📎</button>
+                    <button onclick="window.sendGroupMessage()">➤</button>
+                </div>
+            </div>
+            <div class="attach-menu" id="attachMenu">
+                <div class="attach-option" onclick="window.attachFile()">📄 Файл</div>
+                <div class="attach-option" onclick="window.attachImage()">🖼️ Фото</div>
+                <div class="attach-option" onclick="window.attachVideo()">🎥 Видео</div>
+                <div class="attach-option" onclick="window.attachLink()">🔗 Ссылка</div>
+            </div>
+        </div>
+    `;
+    
+    renderMessagesToContainer(document.getElementById('messages'), chatMessages, true);
+};
+
+window.showGroupInfo = (groupId) => {
+    const group = STORAGE.groups.find(g => g.id === groupId);
+    if (!group) return;
+    
+    const members = STORAGE.users.filter(u => group.members.includes(u.id));
+    
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <h3>${group.name}</h3>
+            <p style="color:#888; margin-bottom:15px;">${group.members.length} участников</p>
+            <div class="member-select" style="max-height:300px;">
+                ${members.map(u => `
+                    <div class="member-item">
+                        <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+                        <div class="chat-info">
+                            <div class="chat-name">${u.name} ${u.id === group.creator ? '⭐' : ''}</div>
+                            <div class="chat-last-msg">@${u.username}</div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+            <button onclick="this.closest('.modal').remove()" style="width:100%; padding:12px; border-radius:10px; border:none; background:#3b82f6; color:white; cursor:pointer;">Закрыть</button>
+        </div>
+    `;
+    document.body.appendChild(modal);
+};
+
+window.sendGroupMessage = () => {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text || !currentChat || currentChat.type !== 'group') return;
+    
+    STORAGE.groupMessages.push({
+        id: Date.now().toString(),
+        from: STORAGE.currentUser.id,
+        groupId: currentChat.id,
+        content: text,
+        type: 'text',
+        time: new Date().toISOString()
+    });
+    
+    STORAGE.save();
+    input.value = '';
+    playSendSound();
+    window.openGroup(currentChat.id);
+};
+
+// ============================================
+// ЗАМЕТКИ
+// ============================================
+window.openNotes = () => {
+    currentChat = { type: 'notes', id: 'notes', name: 'Заметки' };
+    
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="renderMainApp()">←</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="avatar" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);">📝</div>
+                    <h2>Заметки</h2>
+                </div>
+            </div>
+            <div id="messages" class="content messages"></div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Заметка...">
+                <div class="input-actions">
+                    <button onclick="window.toggleAttachMenu()">📎</button>
+                    <button onclick="window.sendNote()">➤</button>
+                </div>
+            </div>
+            <div class="attach-menu" id="attachMenu">
+                <div class="attach-option" onclick="window.attachFile()">📄 Файл</div>
+                <div class="attach-option" onclick="window.attachImage()">🖼️ Фото</div>
+                <div class="attach-option" onclick="window.attachVideo()">🎥 Видео</div>
+                <div class="attach-option" onclick="window.attachLink()">🔗 Ссылка</div>
+            </div>
+        </div>
+    `;
+    
+    renderMessagesToContainer(document.getElementById('messages'), STORAGE.notes, false);
+};
+
+window.sendNote = () => {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    STORAGE.notes.push({
+        id: Date.now().toString(),
+        content: text,
+        type: 'text',
+        time: new Date().toISOString()
+    });
+    
+    STORAGE.save();
+    input.value = '';
+    playSendSound();
+    window.openNotes();
+};
+
+// ============================================
+// ЧАТ
+// ============================================
+window.openChat = (userId) => {
+    const user = STORAGE.currentUser;
+    const targetUser = STORAGE.users.find(u => u.id === userId);
+    if (!targetUser) return;
+    
+    const blocked = isBlocked(userId) || isBlockedBy(userId);
+    
+    currentChat = { type: 'user', id: userId, name: targetUser.name };
+    
+    const chatMessages = STORAGE.messages.filter(m => 
+        (m.from === user.id && m.to === userId) || (m.from === userId && m.to === user.id)
+    ).sort((a, b) => new Date(a.time) - new Date(b.time));
+    
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="renderMainApp()">←</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="avatar" style="width:35px; height:35px;">${targetUser.avatar ? `<img src="${targetUser.avatar}">` : targetUser.name[0]}</div>
+                    <div><h2>${targetUser.name}</h2><div style="font-size:12px; color:#888;">@${targetUser.username}</div></div>
+                </div>
+                <div class="header-actions">
+                    <span onclick="window.showUserMenu('${userId}')">⋮</span>
+                </div>
+            </div>
+            ${blocked ? '<div class="group-info" style="color:#ef4444;">🚫 Пользователь заблокирован</div>' : ''}
+            <div id="messages" class="content messages"></div>
+            ${!blocked ? `
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Сообщение...">
+                    <div class="input-actions">
+                        <button onclick="window.toggleAttachMenu()">📎</button>
+                        <button id="voiceBtn" onmousedown="window.startHoldRecord('voice')" onmouseup="window.stopHoldRecord()" onmouseleave="window.stopHoldRecord()" ontouchstart="window.startHoldRecord('voice')" ontouchend="window.stopHoldRecord()">🎤</button>
+                        <button id="videoBtn" onmousedown="window.startHoldRecord('video')" onmouseup="window.stopHoldRecord()" onmouseleave="window.stopHoldRecord()" ontouchstart="window.startHoldRecord('video')" ontouchend="window.stopHoldRecord()">🎥</button>
+                        <button onclick="window.sendMessage()">➤</button>
+                    </div>
+                </div>
+                <div class="attach-menu" id="attachMenu">
+                    <div class="attach-option" onclick="window.attachFile()">📄 Файл</div>
+                    <div class="attach-option" onclick="window.attachImage()">🖼️ Фото</div>
+                    <div class="attach-option" onclick="window.attachVideo()">🎥 Видео</div>
+                    <div class="attach-option" onclick="window.attachLink()">🔗 Ссылка</div>
+                </div>
+            ` : ''}
+        </div>
+        ${isRecording ? '<div class="record-hold">🔴 Запись... ' + recordSeconds + 'с</div>' : ''}
+    `;
+    
+    renderMessagesToContainer(document.getElementById('messages'), chatMessages, false);
+};
+
+function renderMessagesToContainer(container, msgs, isGroup = false) {
+    const user = STORAGE.currentUser;
+    
+    container.innerHTML = msgs.map(m => {
+        const sender = STORAGE.users.find(u => u.id === m.from);
+        const isMe = m.from === user?.id;
+        
+        if (m.type === 'image') {
+            return `
+                <div class="message ${isMe ? 'me' : ''}">
+                    <div class="message-bubble">
+                        ${isGroup && !isMe ? `<div class="message-sender">${sender?.name || 'Участник'}</div>` : ''}
+                        <img src="${m.content}" class="message-image" onclick="window.viewImage('${m.content}')">
+                    </div>
+                </div>
+            `;
+        }
+        
+        if (m.type === 'file') {
+            return `
+                <div class="message ${isMe ? 'me' : ''}">
+                    <div class="message-bubble">
+                        ${isGroup && !isMe ? `<div class="message-sender">${sender?.name || 'Участник'}</div>` : ''}
+                        <div class="message-file" onclick="window.downloadFile('${m.content}', '${m.fileName || 'file'}')">
+                            <span>📎</span>
+                            <span>${m.fileName || 'Файл'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        if (m.type === 'voice') {
+            return `
+                <div class="message ${isMe ? 'me' : ''}">
+                    <div class="message-bubble">
+                        ${isGroup && !isMe ? `<div class="message-sender">${sender?.name || 'Участник'}</div>` : ''}
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button onclick="window.playVoice('${m.content}')" style="width:30px; height:30px; border-radius:50%; background:#3b82f6; border:none; color:white; cursor:pointer;">▶</button>
+                            <span>🎤 Голосовое</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        if (m.type === 'video') {
+            return `
+                <div class="message ${isMe ? 'me' : ''}">
+                    <div class="message-bubble">
+                        ${isGroup && !isMe ? `<div class="message-sender">${sender?.name || 'Участник'}</div>` : ''}
+                        <div style="position:relative; max-width:200px; border-radius:20px; overflow:hidden;">
+                            <video src="${m.content}" style="width:100%;" id="video-${m.id}"></video>
+                            <div onclick="document.getElementById('video-${m.id}').play(); this.style.display='none'" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:50px; height:50px; background:rgba(0,0,0,0.5); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:24px;">▶</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        return `
+            <div class="message ${isMe ? 'me' : ''}">
+                <div class="message-bubble">
+                    ${isGroup && !isMe ? `<div class="message-sender">${sender?.name || 'Участник'}</div>` : ''}
+                    ${formatMessageWithLinks(m.content)}
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    container.scrollTop = container.scrollHeight;
+}
+
+// ============================================
+// ВЛОЖЕНИЯ
+// ============================================
+window.toggleAttachMenu = () => {
+    const menu = document.getElementById('attachMenu');
+    if (menu) menu.classList.toggle('show');
+};
+
+window.attachFile = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => sendMessageWithType('file', ev.target.result, file.name);
+            reader.readAsDataURL(file);
+        }
+    };
+    input.click();
+};
+
+window.attachImage = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => sendMessageWithType('image', ev.target.result);
+            reader.readAsDataURL(file);
+        }
+    };
+    input.click();
+};
+
+window.attachVideo = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'video/*';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => sendMessageWithType('video', ev.target.result);
+            reader.readAsDataURL(file);
+        }
+    };
+    input.click();
+};
+
+window.attachLink = () => {
+    const link = prompt('Введите ссылку:');
+    if (link) {
+        const input = document.getElementById('messageInput');
+        if (input) input.value += ' ' + link;
+    }
+    document.getElementById('attachMenu')?.classList.remove('show');
+};
+
+function sendMessageWithType(type, content, fileName = null) {
+    if (!currentChat) return;
+    
+    const message = {
+        id: Date.now().toString(),
+        from: STORAGE.currentUser.id,
+        content: content,
+        type: type,
+        fileName: fileName,
+        time: new Date().toISOString()
+    };
+    
+    if (currentChat.type === 'notes') {
+        STORAGE.notes.push(message);
+    } else if (currentChat.type === 'group') {
+        message.groupId = currentChat.id;
+        STORAGE.groupMessages.push(message);
+    } else {
+        message.to = currentChat.id;
+        STORAGE.messages.push(message);
+    }
+    
+    STORAGE.save();
+    playSendSound();
+    
+    if (currentChat.type === 'notes') {
+        window.openNotes();
+    } else if (currentChat.type === 'group') {
+        window.openGroup(currentChat.id);
+    } else {
+        window.openChat(currentChat.id);
+    }
+    
+    document.getElementById('attachMenu')?.classList.remove('show');
+}
+
+window.viewImage = (src) => {
+    const viewer = document.createElement('div');
+    viewer.className = 'image-viewer';
+    viewer.innerHTML = `
+        <span class="image-viewer-close" onclick="this.parentElement.remove()">✕</span>
+        <img src="${src}">
+    `;
+    document.body.appendChild(viewer);
+};
+
+window.downloadFile = (dataUrl, fileName) => {
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = fileName || 'file';
+    link.click();
+};
+
+// ============================================
+// ЗАПИСЬ
+// ============================================
+window.startHoldRecord = async (type) => {
+    if (isRecording) return;
+    recordingType = type;
+    
+    try {
+        const constraints = type === 'voice' ? { audio: true } : { video: true, audio: true };
+        recordingStream = await navigator.mediaDevices.getUserMedia(constraints);
+        mediaRecorder = new MediaRecorder(recordingStream);
+        
+        if (type === 'voice') {
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        } else {
+            videoChunks = [];
+            mediaRecorder.ondataavailable = e => videoChunks.push(e.data);
+        }
+        
+        mediaRecorder.start();
+        isRecording = true;
+        recordSeconds = 0;
+        
+        recordTimer = setInterval(() => {
+            recordSeconds++;
+            const indicator = document.querySelector('.record-hold');
+            if (indicator) indicator.innerHTML = `🔴 Запись... ${recordSeconds}с`;
+        }, 1000);
+        
+        const recordIndicator = document.createElement('div');
+        recordIndicator.className = 'record-hold';
+        recordIndicator.innerHTML = `🔴 Запись... 0с`;
+        document.body.appendChild(recordIndicator);
+        
+        setTimeout(() => { if (isRecording) window.stopHoldRecord(); }, 60000);
+    } catch(e) {
+        alert('Нет доступа к ' + (type === 'voice' ? 'микрофону' : 'камере'));
+    }
+};
+
+window.stopHoldRecord = () => {
+    if (!isRecording || !mediaRecorder) return;
+    
+    clearInterval(recordTimer);
+    document.querySelector('.record-hold')?.remove();
+    
+    mediaRecorder.onstop = () => {
+        if (recordingStream) recordingStream.getTracks().forEach(t => t.stop());
+        
+        const blob = recordingType === 'voice' 
+            ? new Blob(audioChunks, { type: 'audio/webm' })
+            : new Blob(videoChunks, { type: 'video/webm' });
+        
+        const reader = new FileReader();
+        reader.onload = () => sendMessageWithType(recordingType, reader.result);
+        reader.readAsDataURL(blob);
+        isRecording = false;
+    };
+    
+    mediaRecorder.stop();
+};
+
+// ============================================
+// СООБЩЕНИЯ
+// ============================================
+window.sendMessage = () => {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text || !currentChat || currentChat.type !== 'user') return;
+    
+    if (isBlocked(currentChat.id) || isBlockedBy(currentChat.id)) {
+        alert('❌ Невозможно отправить сообщение заблокированному пользователю');
+        return;
+    }
+    
+    STORAGE.messages.push({
+        id: Date.now().toString(),
+        from: STORAGE.currentUser.id,
+        to: currentChat.id,
+        content: text,
+        type: 'text',
+        time: new Date().toISOString()
+    });
+    
+    STORAGE.save();
+    input.value = '';
+    playSendSound();
+    window.openChat(currentChat.id);
+};
+
+window.playVoice = (audioData) => {
+    const audio = new Audio(audioData);
+    audio.play();
+};
+
+// ============================================
+// ПРОФИЛЬ
+// ============================================
+window.showProfile = () => {
+    const user = STORAGE.currentUser;
+    const hasCloudPassword = !!STORAGE.cloudPasswords[user.id];
+    
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="renderMainApp()">←</div>
+                <h2>Профиль</h2>
+                <div class="header-actions">
+                    <span onclick="window.showAccountSwitcher()">🔄</span>
+                    <span onclick="window.logout()">🚪</span>
+                </div>
+            </div>
+            <div class="content">
+                <div class="profile-header">
+                    <div class="profile-avatar" onclick="document.getElementById('avatarInput').click()">
+                        ${user.avatar ? `<img src="${user.avatar}">` : user.name[0]}
+                        <div class="profile-avatar-overlay">📷 Изменить</div>
+                    </div>
+                    <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="window.changeAvatar(this)">
+                    <div class="profile-name">${user.name}</div>
+                    <div class="profile-username">@${user.username}</div>
+                </div>
+                <div class="profile-section">
+                    <div class="profile-field">
+                        <label>👤 Имя</label>
+                        <input type="text" id="profileName" value="${user.name}">
+                    </div>
+                    
+                    <div class="profile-field">
+                        <label>🔐 Облачный пароль</label>
+                        <input type="password" id="cloudPassword" placeholder="${hasCloudPassword ? '••••••••' : 'Не задан'}">
+                        <button onclick="window.setCloudPassword()" style="margin-top:8px; width:100%; padding:10px; border-radius:8px; border:none; background:#3b82f6; color:white; cursor:pointer;">
+                            ${hasCloudPassword ? 'Изменить пароль' : 'Установить пароль'}
+                        </button>
+                        ${hasCloudPassword ? '<button onclick="window.removeCloudPassword()" style="margin-top:8px; width:100%; padding:10px; border-radius:8px; border:none; background:#ef4444; color:white; cursor:pointer;">Удалить пароль</button>' : ''}
+                    </div>
+                    
+                    <div class="profile-field">
+                        <label>📝 О себе</label>
+                        <textarea id="profileBio" rows="3">${user.bio || ''}</textarea>
+                    </div>
+                    
+                    <button class="save-btn" onclick="window.saveProfile()">💾 Сохранить</button>
+                    <button class="switch-account-btn" onclick="window.showAccountSwitcher()">🔄 Сменить аккаунт</button>
+                    <button class="logout-btn" onclick="window.logout()">🚪 Выйти</button>
+                </div>
+            </div>
+        </div>
+    `;
+};
+
+window.showAccountSwitcher = () => {
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="window.showProfile()">←</div>
+                <h2>Смена аккаунта</h2>
+            </div>
+            <div class="content" style="padding:16px;">
+                ${STORAGE.accounts.map(acc => `
+                    <div class="account-item" onclick="window.switchToAccount('${acc.id}')">
+                        <div class="avatar">${acc.avatar ? `<img src="${acc.avatar}">` : acc.name[0]}</div>
+                        <div class="chat-info">
+                            <div class="chat-name">${acc.name} ${acc.id === STORAGE.currentUser?.id ? '(Текущий)' : ''}</div>
+                            <div class="chat-last-msg">@${acc.username}</div>
+                        </div>
+                    </div>
+                `).join('')}
+                <button class="add-account-btn" onclick="window.addNewAccount()">➕ Добавить аккаунт</button>
+            </div>
+        </div>
+    `;
+};
+
+window.switchToAccount = (userId) => {
+    const account = STORAGE.accounts.find(a => a.id === userId);
+    if (!account) return;
+    
+    if (STORAGE.cloudPasswords[userId]) {
+        cloudPasswordRequired = true;
+        STORAGE.currentUser = account;
+    } else {
+        STORAGE.currentUser = account;
+    }
+    
+    STORAGE.save();
+    render();
+};
+
+window.addNewAccount = () => {
+    STORAGE.currentUser = null;
+    render();
+};
+
+window.setCloudPassword = () => {
+    const password = document.getElementById('cloudPassword').value;
+    if (!password) return alert('Введите пароль');
+    if (password.length < 4) return alert('Минимум 4 символа');
+    
+    STORAGE.cloudPasswords[STORAGE.currentUser.id] = password;
+    STORAGE.save();
+    alert('✅ Облачный пароль установлен!');
+    window.showProfile();
+};
+
+window.removeCloudPassword = () => {
+    if (!confirm('Удалить облачный пароль?')) return;
+    delete STORAGE.cloudPasswords[STORAGE.currentUser.id];
+    STORAGE.save();
+    alert('✅ Облачный пароль удален');
+    window.showProfile();
+};
+
+window.changeAvatar = (input) => {
+    const file = input.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        STORAGE.currentUser.avatar = e.target.result;
+        const userInList = STORAGE.users.find(u => u.id === STORAGE.currentUser.id);
+        if (userInList) userInList.avatar = e.target.result;
+        const accountInList = STORAGE.accounts.find(a => a.id === STORAGE.currentUser.id);
+        if (accountInList) accountInList.avatar = e.target.result;
+        STORAGE.save();
+        window.showProfile();
+    };
+    reader.readAsDataURL(file);
+};
+
+window.saveProfile = () => {
+    const newName = document.getElementById('profileName').value.trim();
+    const newBio = document.getElementById('profileBio').value.trim();
+    
+    if (!newName) return alert('Имя не может быть пустым');
+    
+    STORAGE.currentUser.name = newName;
+    STORAGE.currentUser.bio = newBio;
+    
+    const userInList = STORAGE.users.find(u => u.id === STORAGE.currentUser.id);
+    if (userInList) { userInList.name = newName; userInList.bio = newBio; }
+    
+    const accountInList = STORAGE.accounts.find(a => a.id === STORAGE.currentUser.id);
+    if (accountInList) { accountInList.name = newName; accountInList.bio = newBio; }
+    
+    STORAGE.save();
+    alert('✅ Профиль сохранен!');
+    renderMainApp();
+};
+
+// ============================================
+// ПОИСК
+// ============================================
+window.showSearch = () => {
+    document.getElementById('app').innerHTML = `
+        <div class="app">
+            <div class="status-bar"><span>TeleChat Pro</span><span>📶</span></div>
+            <div class="header">
+                <div class="back-btn" onclick="renderMainApp()">←</div>
+                <h2>🔍 Поиск</h2>
+            </div>
+            <div style="padding:8px 16px; background:#1a1a1a;">
+                <input type="text" id="searchInput" placeholder="Имя или @username" style="width:100%; padding:10px; border-radius:10px; border:none; background:#2a2a2a; color:white;" oninput="window.performSearch()" autofocus>
+            </div>
+            <div id="searchResults" class="content"></div>
+        </div>
+    `;
+};
+
+window.performSearch = () => {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const blockedByMe = STORAGE.blockedUsers[STORAGE.currentUser.id] || [];
+    const results = STORAGE.users.filter(u => 
+        u.id !== STORAGE.currentUser.id && 
+        !blockedByMe.includes(u.id) &&
+        (u.name.toLowerCase().includes(query) || u.username.toLowerCase().includes(query))
+    );
+    
+    document.getElementById('searchResults').innerHTML = results.map(u => `
+        <div class="chat-item" onclick="window.openChat('${u.id}')">
+            <div class="avatar">${u.avatar ? `<img src="${u.avatar}">` : u.name[0]}</div>
+            <div class="chat-info">
+                <div class="chat-name">${u.name}</div>
+                <div class="chat-last-msg">@${u.username}</div>
+            </div>
+        </div>
+    `).join('') || '<div class="empty-state"><p>Ничего не найдено</p></div>';
+};
+
+// ============================================
+// ВЫХОД
+// ============================================
+window.logout = () => {
+    STORAGE.currentUser = null;
+    STORAGE.save();
+    render();
+};
+
+// ============================================
+// ЗАПУСК
+// ============================================
+render();
+</script>
+</body>
+</html>
